@@ -9,18 +9,24 @@ public class InfoPanelManager : MonoBehaviour
 
     [SerializeField] private ProvinceDatabase provinceDatabase;
 
+    public void SetInfo(string id, string name, string owner)
+    {
+        IDText.text = id;
+        NameText.text = name;
+        OwnerText.text = owner;
+    }
+
     public void ShowProvince(int provinceID)
     {
         Province province = provinceDatabase.GetProvinceByID(provinceID);
 
         if (province == null)
         {
+            
             Debug.LogWarning("Province not found: " + provinceID);
             return;
         }
 
-        IDText.text = "ID: " + province.id.ToString();
-        NameText.text = province.provinceName;
-        OwnerText.text = "Owner: " + province.owner;
+        SetInfo("ID: " + province.id.ToString(), province.provinceName, "Owner: " + province.owner.countryName);
     }
 }

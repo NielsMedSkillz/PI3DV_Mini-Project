@@ -54,6 +54,7 @@ public class MapClickTest : MonoBehaviour
         }
         else
         {
+            infoPanelManager.SetInfo("ID: NaN", "Water", "Owner: Poseidon");
             Debug.Log("No province linked to this color");
         }
     }
