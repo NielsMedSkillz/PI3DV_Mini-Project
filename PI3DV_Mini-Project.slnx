@@ -1,2 +1,10 @@
 ﻿<Solution>
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="InputProviders.csproj" />
+  <Project Path="Scripts.csproj" />
+  <Project Path="InputActions.csproj" />
+  <Project Path="Interfaces.csproj" />
+  <Project Path="Editor.csproj" />
+  <Project Path="Misc.csproj" />
+  <Project Path="EditorModeTests.csproj" />
 </Solution>
