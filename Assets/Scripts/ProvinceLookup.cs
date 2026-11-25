@@ -13,23 +13,12 @@ public class ProvinceColorMapping
 public class ProvinceLookup : MonoBehaviour
 {
     [SerializeField]
-    private List<ProvinceColorMapping> colorMappings =
-        new List<ProvinceColorMapping>();
+    private List<ProvinceColorMapping> colorMappings = new List<ProvinceColorMapping>();
 
     private Dictionary<Color32, int> provinces;
 
-    public Texture2D ProvinceMap
-    {
-        get
-        {
-            Renderer rend = GetComponent<Renderer>();
-
-            if (rend == null)
-                return null;
-
-            return rend.sharedMaterial.mainTexture as Texture2D;
-        }
-    }
+    [SerializeField] private Texture2D provinceMap;   // drag your flat color map here
+    public Texture2D ProvinceMap => provinceMap;
 
     void Awake()
     {

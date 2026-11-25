@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 
 public class MapClickTest : MonoBehaviour
 {
+    public ProvinceHighlighter highlighter;
     private Texture2D ProvinceMap => provinceLookup.ProvinceMap;
     public ProvinceLookup provinceLookup;
     public InfoPanelManager infoPanelManager;
@@ -50,17 +51,16 @@ public class MapClickTest : MonoBehaviour
     }
 
     void LookupProvince(Color32 pixelColor)
+{
+    if (provinceLookup.TryGetProvinceID(pixelColor, out int provinceID))
     {
-        if (provinceLookup.TryGetProvinceID(pixelColor, out int provinceID))
-        {
-            Debug.Log("Province ID: " + provinceID);
-
-            infoPanelManager.ShowProvince(provinceID);
-        }
-        else
-        {
-            infoPanelManager.SetInfo("ID: NaN", "Water", "Owner: Poseidon");
-            Debug.Log("No province linked to this color");
-        }
+        infoPanelManager.ShowProvince(provinceID);
+        highlighter.Highlight(pixelColor);
     }
+    else
+    {
+        infoPanelManager.SetInfo("ID: NaN", "Water", "Owner: Poseidon");
+        highlighter.ClearHighlight();
+    }
+}
 }
