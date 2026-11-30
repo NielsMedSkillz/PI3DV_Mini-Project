@@ -19,14 +19,29 @@ public class InfoPanelManager : MonoBehaviour
     public void ShowProvince(int provinceID)
     {
         Province province = provinceDatabase.GetProvinceByID(provinceID);
+        if (province == null) { Debug.LogWarning("Province not found: " + provinceID); return; }
 
-        if (province == null)
+        string owner = province.owner != null ? province.owner.countryName : "None";
+
+        string duchy = "None";
+        if (province.duchy != null)
         {
-            
-            Debug.LogWarning("Province not found: " + provinceID);
-            return;
+            Country h = provinceDatabase.GetDuchyHolder(province.duchy);
+            duchy = province.duchy.duchyName + " (held by " + (h != null ? h.countryName : "nobody") + ")";
         }
 
-        SetInfo("ID: " + province.id.ToString(), province.provinceName, "Owner: " + province.owner.countryName);
+        string kingdom = "None";
+        Country k = province.GetKingdom();
+        if (k != null)
+        {
+            Country h = provinceDatabase.GetKingdomHolder(k);
+            kingdom = k.countryName + " (held by " + (h != null ? h.countryName : "nobody") + ")";
+        }
+
+        SetInfo("ID: " + province.id, province.provinceName,
+                "Owner: " + owner + "\nDuchy: " + duchy + "\nKingdom: " + kingdom);
     }
+
+
+    
 }
