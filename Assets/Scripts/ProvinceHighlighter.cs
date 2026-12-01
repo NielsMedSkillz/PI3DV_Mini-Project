@@ -1,5 +1,4 @@
-using UnityEngine;
-
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -24,12 +23,10 @@ public class ProvinceHighlighter : MonoBehaviour
         overlay = new Texture2D(w, h, TextureFormat.RGBA32, false);
         overlay.filterMode = FilterMode.Point;
 
-        // copy the material so we don't edit the asset itself
         Material mat = new Material(projector.material);
         mat.mainTexture = overlay;
         projector.material = mat;
 
-        // fit the projector to the map area
         Bounds b = provinceLookup.GetComponent<Renderer>().bounds;
         projector.transform.position = new Vector3(b.center.x, projector.transform.position.y, b.center.z);
         projector.size = new Vector3(b.size.x, b.size.z, projector.size.z);
@@ -39,25 +36,35 @@ public class ProvinceHighlighter : MonoBehaviour
 
     public void ClearHighlight()
     {
-        overlay.SetPixels32(new Color32[w * h]);   // all transparent
+        overlay.SetPixels32(new Color32[w * h]);
         overlay.Apply();
     }
 
+    // one county
     public void Highlight(Color32 color)
     {
+        Highlight(new List<Color32> { color });
+    }
+
+    // several counties outlined as one area (a duchy or kingdom)
+    public void Highlight(List<Color32> colors)
+    {
+        HashSet<int> selected = new HashSet<int>();
+        foreach (Color32 c in colors) selected.Add(Key(c));
+
         Color32[] result = new Color32[w * h];
+        int t = borderThickness;
 
         for (int y = 0; y < h; y++)
         {
             for (int x = 0; x < w; x++)
             {
-                if (!Same(mapPixels[y * w + x], color)) continue;
+                if (!selected.Contains(Key(mapPixels[y * w + x]))) continue;
 
-                // border pixel = a pixel a few steps away is a different color
-                if (!Same(Get(x - borderThickness, y), color) ||
-                    !Same(Get(x + borderThickness, y), color) ||
-                    !Same(Get(x, y - borderThickness), color) ||
-                    !Same(Get(x, y + borderThickness), color))
+                if (!selected.Contains(Key(Get(x - t, y))) ||
+                    !selected.Contains(Key(Get(x + t, y))) ||
+                    !selected.Contains(Key(Get(x, y - t))) ||
+                    !selected.Contains(Key(Get(x, y + t))))
                 {
                     result[y * w + x] = borderColor;
                 }
@@ -74,5 +81,5 @@ public class ProvinceHighlighter : MonoBehaviour
         return mapPixels[y * w + x];
     }
 
-    static bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b;
+    static int Key(Color32 c) => (c.r << 16) | (c.g << 8) | c.b;
 }
