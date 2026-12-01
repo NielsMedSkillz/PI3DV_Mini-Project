@@ -9,6 +9,10 @@ public class ProvinceHighlighter : MonoBehaviour
     [SerializeField] private Color32 borderColor = new Color32(255, 255, 255, 255);
     [SerializeField] private int borderThickness = 2;
 
+    [SerializeField] private Color32 siblingBorderColor = new Color32(255, 255, 255, 110);
+
+    [SerializeField] private int siblingBorderThickness = 1;
+
     private Texture2D overlay;
     private Color32[] mapPixels;
     private int w, h;
@@ -75,6 +79,48 @@ public class ProvinceHighlighter : MonoBehaviour
         overlay.Apply();
     }
 
+    // Draws an outline around each group. The group at selectedIndex gets the strong border,
+// the rest get the dimmer sibling border.
+    public void HighlightGroups(List<List<Color32>> groups, int selectedIndex)
+    {
+        // which group each province color belongs to
+        Dictionary<int, int> groupOf = new Dictionary<int, int>();
+        for (int g = 0; g < groups.Count; g++)
+        {
+            foreach (Color32 c in groups[g]) groupOf[Key(c)] = g;
+        }
+
+        Color32[] result = new Color32[w * h];
+
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                if (!groupOf.TryGetValue(Key(mapPixels[y * w + x]), out int g)) continue;
+
+                bool selected = g == selectedIndex;
+                int t = selected ? borderThickness : siblingBorderThickness;
+
+                // border pixel = a nearby pixel belongs to a different group (or none)
+                if (GroupAt(x - t, y, groupOf) != g ||
+                    GroupAt(x + t, y, groupOf) != g ||
+                    GroupAt(x, y - t, groupOf) != g ||
+                    GroupAt(x, y + t, groupOf) != g)
+                {
+                    result[y * w + x] = selected ? borderColor : siblingBorderColor;
+                }
+            }
+        }
+
+        overlay.SetPixels32(result);
+        overlay.Apply();
+    }
+
+    int GroupAt(int x, int y, Dictionary<int, int> groupOf)
+    {
+        return groupOf.TryGetValue(Key(Get(x, y)), out int g) ? g : -1;
+    }
+
     Color32 Get(int x, int y)
     {
         if (x < 0 || y < 0 || x >= w || y >= h) return new Color32(0, 0, 0, 0);
@@ -82,4 +128,7 @@ public class ProvinceHighlighter : MonoBehaviour
     }
 
     static int Key(Color32 c) => (c.r << 16) | (c.g << 8) | c.b;
+
+
+    
 }

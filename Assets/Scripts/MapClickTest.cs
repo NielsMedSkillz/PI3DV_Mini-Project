@@ -11,6 +11,7 @@ public class MapClickTest : MonoBehaviour
     public ProvinceLookup provinceLookup;
     public ProvinceDatabase provinceDatabase;
     public InfoPanelManager infoPanelManager;
+    public MapLabelManager labelManager; 
 
     [Tooltip("If the camera is further than this from the clicked point, you click kingdoms")]
     public float kingdomClickDistance = 100f;
@@ -28,6 +29,9 @@ public class MapClickTest : MonoBehaviour
             ClearSelection();
             return;
         }
+
+        if (level == SelectionLevel.None) UpdateIdleLabels();
+
 
         if (!Mouse.current.leftButton.wasPressedThisFrame) return;
 
@@ -57,50 +61,99 @@ public class MapClickTest : MonoBehaviour
         Duchy duchy = province.duchy;
         Country kingdom = province.GetKingdom();
 
-        // kingdom selected -> click inside it again -> duchy
-        if (level == SelectionLevel.Kingdom && kingdom != null && kingdom == selectedKingdom && duchy != null)
-        {
-            SelectDuchy(duchy);
-        }
-        // duchy (or a county in it) selected -> click inside it again -> county
-        else if ((level == SelectionLevel.Duchy || level == SelectionLevel.County) && duchy != null && duchy == selectedDuchy)
+        // county has no duchy/kingdom set up -> just select the county
+        if (kingdom == null)
         {
             SelectCounty(province);
+            return;
         }
-        // anything else -> start over at the kingdom
-        else if (kingdom != null)
+
+        // clicked outside the current kingdom (or nothing selected) -> start at the kingdom
+        if (kingdom != selectedKingdom)
         {
             SelectKingdom(kingdom);
+            return;
         }
-        else
+
+        // clicked inside the current kingdom -> stay at the same level or go one deeper
+        switch (level)
         {
-            SelectCounty(province);   // county has no duchy/kingdom set up
+            case SelectionLevel.Kingdom:
+                if (duchy != null) SelectDuchy(duchy);
+                else SelectCounty(province);
+                break;
+
+            case SelectionLevel.Duchy:
+                if (duchy != null && duchy != selectedDuchy) SelectDuchy(duchy);   // switch to another duchy
+                else SelectCounty(province);                                        // same duchy again -> county
+                break;
+
+            case SelectionLevel.County:
+                if (duchy == selectedDuchy) SelectCounty(province);   // another county in the same duchy
+                else SelectKingdom(kingdom);                           // left the duchy -> back to kingdom
+                break;
+
+            default:
+                SelectKingdom(kingdom);
+                break;
         }
     }
-
     void SelectCounty(Province p)
     {
         level = SelectionLevel.County;
+        labelManager.ShowLevel(level);
         selectedDuchy = p.duchy;
         selectedKingdom = p.GetKingdom();
 
         infoPanelManager.ShowCounty(p);
-        HighlightProvinces(new List<Province> { p });
+
+        // all counties in the same duchy, each as its own group
+        List<Province> siblings = p.duchy != null
+            ? provinceDatabase.GetProvincesInDuchy(p.duchy)
+            : new List<Province> { p };
+
+        List<List<Color32>> groups = new List<List<Color32>>();
+        int selectedIndex = 0;
+
+        for (int i = 0; i < siblings.Count; i++)
+        {
+            groups.Add(ColorsOf(new List<Province> { siblings[i] }));
+            if (siblings[i] == p) selectedIndex = i;
+        }
+
+        highlighter.HighlightGroups(groups, selectedIndex);
     }
 
     void SelectDuchy(Duchy d)
     {
         level = SelectionLevel.Duchy;
+        labelManager.ShowLevel(level);
         selectedDuchy = d;
         selectedKingdom = d.kingdom;
 
         infoPanelManager.ShowDuchy(d);
-        HighlightProvinces(provinceDatabase.GetProvincesInDuchy(d));
+
+        // all duchies in the same kingdom, each as its own group
+        List<Duchy> siblings = d.kingdom != null
+            ? provinceDatabase.GetDuchiesInKingdom(d.kingdom)
+            : new List<Duchy> { d };
+
+        List<List<Color32>> groups = new List<List<Color32>>();
+        int selectedIndex = 0;
+
+        for (int i = 0; i < siblings.Count; i++)
+        {
+            groups.Add(ColorsOf(provinceDatabase.GetProvincesInDuchy(siblings[i])));
+            if (siblings[i] == d) selectedIndex = i;
+        }
+
+        highlighter.HighlightGroups(groups, selectedIndex);
     }
 
     void SelectKingdom(Country k)
     {
         level = SelectionLevel.Kingdom;
+        labelManager.ShowLevel(level);
         selectedDuchy = null;
         selectedKingdom = k;
 
@@ -113,19 +166,35 @@ public class MapClickTest : MonoBehaviour
         level = SelectionLevel.None;
         selectedDuchy = null;
         selectedKingdom = null;
-
+        
         infoPanelManager.CloseAll();
         highlighter.ClearHighlight();
+        UpdateIdleLabels();
+    }
+
+    // when nothing is selected, show names based on how far you're zoomed
+    void UpdateIdleLabels()
+    {
+        Ray centerRay = Camera.main.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        if (!Physics.Raycast(centerRay, out RaycastHit hit)) return;   // looking at nothing: keep current labels
+
+        bool zoomedOut = hit.distance > kingdomClickDistance;
+        labelManager.ShowLevel(zoomedOut ? SelectionLevel.Kingdom : SelectionLevel.County);
     }
 
     void HighlightProvinces(List<Province> list)
+    {
+        highlighter.Highlight(ColorsOf(list));
+    }
+
+    List<Color32> ColorsOf(List<Province> list)
     {
         List<Color32> colors = new List<Color32>();
         foreach (Province p in list)
         {
             if (provinceLookup.TryGetColor(p.id, out Color32 c)) colors.Add(c);
         }
-        highlighter.Highlight(colors);
+        return colors;
     }
 
     Province GetProvinceAt(RaycastHit hit)
