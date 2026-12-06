@@ -1,6 +1,7 @@
 using System.Text;
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
 
 public class InfoPanelManager : MonoBehaviour
 {
@@ -20,7 +21,11 @@ public class InfoPanelManager : MonoBehaviour
     [SerializeField] private GameObject kingdomPanel;
     [SerializeField] private TextMeshProUGUI kingdomTitle;
     [SerializeField] private TextMeshProUGUI kingdomBody;
+    [SerializeField] private TextMeshProUGUI kingdomRulerName;
+    [SerializeField] private TextMeshProUGUI kingdomRulerTitle;
 
+    [SerializeField] private Button buildButton, upgradeButton;
+    
     void Start()
     {
         CloseAll();
@@ -33,14 +38,36 @@ public class InfoPanelManager : MonoBehaviour
         kingdomPanel.SetActive(false);
     }
 
+    private Province currentProvince;
+
+    public void BuildHoldingButton()
+    {
+        if (currentProvince == null) return;
+        currentProvince.BuildHolding(HoldingType.Castle);
+        ShowCounty(currentProvince);
+    }
+
+    public void UpgradeHoldingButton()
+    {
+        if (currentProvince == null) return;
+        currentProvince.UpgradeHolding();
+        ShowCounty(currentProvince);
+    }
+
     public void ShowCounty(Province p)
     {
+        currentProvince = p;
         Open(countyPanel);
         countyTitle.text = p.provinceName;
         countyBody.text =
             "Owner: " + Name(p.owner) +
             "\nDuchy: " + (p.duchy != null ? p.duchy.duchyName : "None") +
-            "\nKingdom: " + Name(p.GetKingdom());
+            "\nKingdom: " + Name(p.GetKingdom()) +
+            "\n\nHolding: " + p.HoldingText +
+            "\nIncome: " + p.GetIncome() + " / month";
+
+        //buildButton.gameObject.SetActive(p.CanBuildHolding);
+        //upgradeButton.gameObject.SetActive(p.CanUpgradeHolding);
     }
 
     public void ShowDuchy(Duchy d)
@@ -61,6 +88,18 @@ public class InfoPanelManager : MonoBehaviour
 
     public void ShowKingdom(Country k)
     {
+        Country holder = provinceDatabase.GetKingdomHolder(k);
+        if (holder != null)
+        {
+            kingdomRulerName.text = holder.rulerName;
+            kingdomRulerTitle.text = "King of " + k.countryName;
+        }
+        else
+        {
+            kingdomRulerName.text = "No ruler";
+            kingdomRulerTitle.text = "The kingdom is divided";
+        }
+        
         Open(kingdomPanel);
         kingdomTitle.text = k.countryName;
 

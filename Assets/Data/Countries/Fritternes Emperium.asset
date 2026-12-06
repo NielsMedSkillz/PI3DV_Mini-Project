@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Country
   countryName: Fritternes Emperium
   mapColor: {r: 0, g: 0.8113208, b: 0.677915, a: 0}
+  rulerName: Pom

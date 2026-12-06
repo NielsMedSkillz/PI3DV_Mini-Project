@@ -5,4 +5,5 @@ public class Country : ScriptableObject
 {
     public string countryName;
     public Color mapColor;
+    public string rulerName = "Unknown";
 }

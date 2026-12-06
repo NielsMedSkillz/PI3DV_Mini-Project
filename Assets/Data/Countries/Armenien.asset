@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Country
   countryName: Armenien
   mapColor: {r: 0.6509434, g: 0.45136172, b: 0.45136172, a: 0}
+  rulerName: Gulerod
