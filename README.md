@@ -1,3 +1,5 @@
+![Screenshot of the map](/Pi3DPoster.png)
+
 ## Overview of the Game
 
 The idea of the project is a "bad" version of a Paradox Interactive grand strategy game such as Crusader Kings 3. The player looks down at a 3D map of a fictional land divided into counties, duchies and kingdoms, and can move, rotate and zoom the camera freely across it. The player can click on the map to inspect the land and see who owns it, switch between map modes, and watch time pass. The project is an interactive prototype of the map and its interaction. It does not have a full gameplay loop with a goal or a way to win or lose.
